@@ -28,6 +28,7 @@ spl_autoload_register(static function (string $class) use ($basePath): void {
 
 Environment::load($basePath.'/.env');
 $config = require $basePath.'/config/app.php';
+$config['forms'] = require $basePath.'/config/forms.php';
 
 Session::start();
 

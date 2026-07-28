@@ -5,13 +5,6 @@ use FormsPublic\Core\Session;
 $basePath = rtrim((string) $config['base_path'], '/');
 ?>
 <section class="access-layout">
-    <div class="access-copy">
-        <a class="back-link" href="<?= htmlspecialchars($basePath) ?>/">&larr; Back to Form Library</a>
-        <span class="eyebrow">Identity check</span>
-        <h1><?= htmlspecialchars((string) $form['title']) ?></h1>
-        <p>Enter your employee ID. After verification, you will continue to the secure HRIS form.</p>
-    </div>
-
     <form class="access-panel" method="post">
         <input type="hidden" name="_token" value="<?= htmlspecialchars(Session::token()) ?>">
 
@@ -30,6 +23,10 @@ $basePath = rtrim((string) $config['base_path'], '/');
         <?php endif; ?>
 
         <button class="button button-primary" type="submit">Continue to form</button>
+        <button class="button button-success access-back" type="button"
+                onclick="window.location.href = <?= htmlspecialchars(json_encode($basePath.'/', JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES) ?>">
+            Back to Form Library
+        </button>
         <p class="privacy-note">This link expires after five minutes and can only be used once.</p>
     </form>
 </section>

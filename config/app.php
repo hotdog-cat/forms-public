@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 use FormsPublic\Core\Environment;
 
+$configuredBasePath = '/'.trim(Environment::get('APP_BASE_PATH', '/forms-public'), '/');
+$isPhpDevelopmentServer = PHP_SAPI === 'cli-server';
+$documentRoot = rtrim(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+$publicRoot = str_replace('\\', '/', dirname(__DIR__).'/public');
+$developmentAssetPath = strcasecmp($documentRoot, $publicRoot) === 0 ? '' : '/public';
+
 return [
     'name' => Environment::get('APP_NAME', 'HR Loop Employee Forms'),
     'url' => rtrim(Environment::get('APP_URL', 'http://localhost/forms-public'), '/'),
-    'base_path' => '/'.trim(Environment::get('APP_BASE_PATH', '/forms-public'), '/'),
+    'base_path' => $isPhpDevelopmentServer ? '/' : $configuredBasePath,
+    'asset_path' => $isPhpDevelopmentServer ? $developmentAssetPath : $configuredBasePath,
     'hris_url' => rtrim(Environment::get('HRIS_URL', 'http://127.0.0.1:8000'), '/'),
-    'hris_public_url' => rtrim(Environment::get('HRIS_PUBLIC_URL', ''), '/'),
     'hris_api_key' => Environment::get('HRIS_API_KEY'),
 ];

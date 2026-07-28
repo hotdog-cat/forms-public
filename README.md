@@ -1,7 +1,8 @@
 # HR Loop Employee Forms
 
-A small native PHP portal that publishes the HRIS Form Library without
-duplicating Laravel's form validation and approval workflow.
+A native PHP portal that renders all employee forms locally while Laravel
+provides employee verification, validation, submission storage, numbering,
+and approval workflow data through a private JSON API.
 
 ## Structure
 
@@ -23,5 +24,12 @@ duplicating Laravel's form validation and approval workflow.
 3. Ensure the Laravel HRIS is reachable at `HRIS_URL`.
 4. Open `http://localhost/forms-public/`.
 
-Employee form fields, validation, submissions, approvals, and history remain
-owned by the Laravel HRIS.
+For PHP's built-in development server, run `php -S localhost:8001` from the
+project root and open `http://localhost:8001/`. The application automatically
+adjusts its route and asset paths for this mode.
+
+Employee form fields, validation, submissions, and approvals remain coordinated
+with the Laravel HRIS. Form titles, card descriptions, and native field layouts
+are configured locally in `config/forms.php`; Laravel only provides the private
+verification, validation, and submission APIs. Employees can view submission
+history after signing in to HR Loop.

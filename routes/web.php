@@ -8,10 +8,9 @@ use FormsPublic\Core\Router;
 return static function (Router $router, FormController $forms): void {
     $router->get('/', [$forms, 'index']);
     $router->get('/forms/{code}', [$forms, 'show']);
-    $router->post('/forms/{code}', [$forms, 'enter']);
-    $router->get('/history', [$forms, 'history']);
-    $router->post('/history', [$forms, 'openHistory']);
+    $router->post('/forms/{code}', [$forms, 'verifyEmployee']);
+    $router->get('/forms/{code}/fill', [$forms, 'fill']);
+    $router->post('/forms/{code}/fill', [$forms, 'submit']);
     $router->get('/index.php', [$forms, 'redirectHome']);
     $router->get('/access.php', [$forms, 'redirectLegacyAccess']);
-    $router->get('/history.php', [$forms, 'redirectLegacyHistory']);
 };

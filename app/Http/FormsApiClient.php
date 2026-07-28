@@ -14,16 +14,19 @@ final class FormsApiClient
     ) {
     }
 
-    public function forms(): array
+    public function createSession(string $employeeId, string $formCode): array
     {
-        return $this->request('GET', '/api/v1/public-forms')['data'] ?? [];
-    }
-
-    public function ticket(string $employeeId, string $formCode): array
-    {
-        return $this->request('POST', '/api/v1/public-forms/portal-tickets', [
+        return $this->request('POST', '/api/v1/public-forms/sessions', [
             'employee_id' => $employeeId,
             'form_code' => $formCode,
+        ]);
+    }
+
+    public function submit(string $sessionToken, array $payload): array
+    {
+        return $this->request('POST', '/api/v1/public-forms/submissions', [
+            'session_token' => $sessionToken,
+            'payload' => $payload,
         ]);
     }
 
@@ -46,7 +49,7 @@ final class FormsApiClient
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 15,
+            CURLOPT_TIMEOUT => 20,
             CURLOPT_CUSTOMREQUEST => $method,
         ]);
 

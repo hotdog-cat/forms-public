@@ -1,29 +1,25 @@
 <?php
-
-use FormsPublic\Core\Session;
-
 $basePath = rtrim((string) $config['base_path'], '/');
-$currentPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-$onHistory = str_ends_with(rtrim($currentPath, '/'), '/history');
+$assetPath = rtrim((string) ($config['asset_path'] ?? $config['base_path']), '/');
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle ?? 'Employee Forms') ?> · HR Loop</title>
-    <link rel="stylesheet" href="<?= htmlspecialchars($basePath) ?>/assets/css/app.css">
+    <title><?= htmlspecialchars($pageTitle ?? 'Employee Forms') ?> &middot; HR Loop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= htmlspecialchars($assetPath) ?>/assets/css/app.css">
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="<?= htmlspecialchars($basePath) ?>/">
-            <span class="brand-mark">HR</span>
-            <span><strong>HR Loop</strong><small>Employee Forms</small></span>
-        </a>
-        <nav aria-label="Main navigation">
-            <a class="<?= !$onHistory ? 'active' : '' ?>" href="<?= htmlspecialchars($basePath) ?>/">Form Library</a>
-            <a class="<?= $onHistory ? 'active' : '' ?>" href="<?= htmlspecialchars($basePath) ?>/history">My History</a>
-        </nav>
+        <div class="site-header-inner">
+            <a class="brand" href="<?= htmlspecialchars($basePath) ?>/">
+                <strong><?= htmlspecialchars($pageTitle ?? 'Choose a form to submit') ?></strong>
+            </a>
+        </div>
     </header>
     <main class="page-shell">
         <?= $content ?>
