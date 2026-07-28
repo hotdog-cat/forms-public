@@ -1,0 +1,15 @@
+{
+    "name": "blwtc/forms-public",
+    "description": "Native PHP employee forms portal for HR Loop.",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "FormsPublic\\": "app/"
+        }
+    }
+}

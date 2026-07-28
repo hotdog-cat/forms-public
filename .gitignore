@@ -1,0 +1,6 @@
+.env
+/vendor/
+/storage/logs/*
+!/storage/logs/.gitignore
+/legacy/
+/reference/
