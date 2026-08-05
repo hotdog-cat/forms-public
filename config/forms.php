@@ -63,13 +63,13 @@ return [
         [
             $select('leave_types', 'Leave Type', [
                 'Service Incentive Leave',
-                'Leave w/o Pay',
+                'Leave',
                 'Emergency Leave',
                 'Maternity/Paternity Leave',
                 'Solo Parent Leave',
                 'SSS Leave',
-                'Sick Leave w/o pay',
-                'Vacation leave w/o pay',
+                'Sick Leave',
+                'Vacation Leave',
             ], true, true),
             $field('date_from', 'Start Date', 'date', true),
             $field('date_to', 'End Date', 'date', true),
@@ -84,7 +84,12 @@ return [
             $field('date_rendered', 'Date to Render Overtime', 'date', true),
             $field('time_from', 'Time From', 'time', true),
             $field('time_to', 'Time To', 'time', true),
-            $field('total_hours', 'Total Hours', 'number', true, ['step' => '0.01', 'min' => '0.01', 'max' => '24']),
+            $field('total_hours', 'Total Hours', 'number', true, [
+                'step' => '0.01',
+                'min' => '0.01',
+                'max' => '24',
+                'readonly' => true,
+            ]),
             $field('reason', 'Reason', 'textarea', true),
         ],
     ),
@@ -143,13 +148,9 @@ return [
     ),
     'access-pass' => $form(
         'access-pass',
-        'Access Pass (IT Room)',
-        'Request access to the SAP System or CCTV in the IT Room.',
+        'CCTV Room Pass',
+        'Request access to the CCTV Room.',
         [
-            $select('access_types', 'Request to Access', [
-                'sap_system' => 'SAP System',
-                'cctv' => 'CCTV',
-            ], true, true, true),
             $field('request_date', 'Request Date', 'date', true),
             $field('request_time', 'Request Time', 'time', true),
             $field('reason', 'Reason', 'textarea', true),

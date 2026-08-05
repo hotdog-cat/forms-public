@@ -11,11 +11,15 @@ $inputId = 'field-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $name);
 $fieldClassName = 'field-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $name);
 $typeClassName = 'field-type-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $type);
 $errorClass = $fieldErrors ? ' invalid' : '';
+$disabledAttribute = empty($isEmployeeVerified) ? ' disabled' : '';
 $attributes = '';
 foreach (['min', 'max', 'step'] as $attribute) {
     if (isset($field[$attribute])) {
         $attributes .= ' '.$attribute.'="'.htmlspecialchars((string) $field[$attribute]).'"';
     }
+}
+if (! empty($field['readonly'])) {
+    $attributes .= ' readonly';
 }
 ?>
 <div class="native-field <?= htmlspecialchars($fieldClassName) ?> <?= htmlspecialchars($typeClassName) ?> <?= in_array($type, ['repeater', 'textarea', 'checkbox-group'], true) ? 'field-wide' : '' ?>">
@@ -25,7 +29,7 @@ foreach (['min', 'max', 'step'] as $attribute) {
 
     <?php if ($type === 'textarea'): ?>
         <textarea id="<?= htmlspecialchars($inputId) ?>" name="<?= htmlspecialchars($inputName) ?>"
-                  rows="4" class="<?= trim($errorClass) ?>" <?= $required ? 'required' : '' ?>><?= htmlspecialchars((string) $value) ?></textarea>
+                  rows="4" class="<?= trim($errorClass) ?>" <?= $required ? 'required' : '' ?><?= $disabledAttribute ?>><?= htmlspecialchars((string) $value) ?></textarea>
 
     <?php elseif ($type === 'select'): ?>
         <?php
@@ -36,7 +40,7 @@ foreach (['min', 'max', 'step'] as $attribute) {
                 name="<?= htmlspecialchars($inputName.($multipleValue ? '[]' : '')) ?>"
                 class="<?= trim($errorClass) ?>"
                 <?= $multipleValue ? 'multiple' : '' ?>
-                <?= $required ? 'required' : '' ?>>
+                <?= $required ? 'required' : '' ?><?= $disabledAttribute ?>>
             <option value="">Select an option</option>
             <?php foreach ((array) ($field['options'] ?? []) as $option): ?>
                 <?php
@@ -61,18 +65,18 @@ foreach (['min', 'max', 'step'] as $attribute) {
                 <label>
                     <input type="checkbox" name="<?= htmlspecialchars($inputName) ?>[]"
                            value="<?= htmlspecialchars($optionValue) ?>"
-                           <?= in_array($optionValue, $selectedValues, true) ? 'checked' : '' ?>>
+                           <?= in_array($optionValue, $selectedValues, true) ? 'checked' : '' ?><?= $disabledAttribute ?>>
                     <?= htmlspecialchars($optionLabel) ?>
                 </label>
             <?php endforeach; ?>
         </div>
 
     <?php elseif ($type === 'checkbox'): ?>
-        <input type="hidden" name="<?= htmlspecialchars($inputName) ?>" value="0">
+        <input type="hidden" name="<?= htmlspecialchars($inputName) ?>" value="0"<?= $disabledAttribute ?>>
         <label class="toggle-field">
             <input id="<?= htmlspecialchars($inputId) ?>" type="checkbox"
                    name="<?= htmlspecialchars($inputName) ?>" value="1"
-                   <?= in_array($value, [true, 1, '1', 'true', 'on'], true) ? 'checked' : '' ?>>
+                   <?= in_array($value, [true, 1, '1', 'true', 'on'], true) ? 'checked' : '' ?><?= $disabledAttribute ?>>
             <span>Yes</span>
         </label>
 
@@ -97,7 +101,7 @@ foreach (['min', 'max', 'step'] as $attribute) {
                                 <?php if ($columnType === 'textarea'): ?>
                                     <textarea name="payload[<?= htmlspecialchars($name) ?>][<?= $rowIndex ?>][<?= htmlspecialchars($columnName) ?>]"
                                               rows="3" class="<?= $columnError ? 'invalid' : '' ?>"
-                                              <?= ! empty($column['required']) ? 'required' : '' ?>><?= htmlspecialchars((string) ($row[$columnName] ?? '')) ?></textarea>
+                                              <?= ! empty($column['required']) ? 'required' : '' ?><?= $disabledAttribute ?>><?= htmlspecialchars((string) ($row[$columnName] ?? '')) ?></textarea>
                                 <?php else: ?>
                                     <input type="<?= htmlspecialchars($columnType) ?>"
                                            name="payload[<?= htmlspecialchars($name) ?>][<?= $rowIndex ?>][<?= htmlspecialchars($columnName) ?>]"
@@ -106,18 +110,18 @@ foreach (['min', 'max', 'step'] as $attribute) {
                                            min="<?= htmlspecialchars((string) ($column['min'] ?? '')) ?>"
                                            max="<?= htmlspecialchars((string) ($column['max'] ?? '')) ?>"
                                            step="<?= htmlspecialchars((string) ($column['step'] ?? ($columnType === 'number' ? 'any' : ''))) ?>"
-                                           <?= ! empty($column['required']) ? 'required' : '' ?>>
+                                           <?= ! empty($column['required']) ? 'required' : '' ?><?= $disabledAttribute ?>>
                                 <?php endif; ?>
                                 <?php if ($columnError): ?>
                                     <small class="field-error"><?= htmlspecialchars((string) $columnError) ?></small>
                                 <?php endif; ?>
                             </label>
                         <?php endforeach; ?>
-                        <button class="remove-row" type="button" data-remove-row>Remove</button>
+                        <button class="remove-row" type="button" data-remove-row<?= $disabledAttribute ?>>Remove</button>
                     </div>
                 <?php endforeach; ?>
             </div>
-            <button class="button button-secondary add-row" type="button" data-add-row>+ Add row</button>
+            <button class="button button-secondary add-row" type="button" data-add-row<?= $disabledAttribute ?>>+ Add row</button>
         </div>
 
     <?php else: ?>
@@ -128,7 +132,7 @@ foreach (['min', 'max', 'step'] as $attribute) {
         ?>
         <input id="<?= htmlspecialchars($inputId) ?>" type="<?= htmlspecialchars($type) ?>"
                name="<?= htmlspecialchars($inputName) ?>" value="<?= htmlspecialchars((string) $value) ?>"
-               class="<?= trim($errorClass) ?>" <?= $required ? 'required' : '' ?><?= $attributes ?>>
+               class="<?= trim($errorClass) ?>" <?= $required ? 'required' : '' ?><?= $attributes ?><?= $disabledAttribute ?>>
     <?php endif; ?>
 
     <?php if ($fieldErrors): ?>

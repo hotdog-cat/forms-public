@@ -1,6 +1,7 @@
 <?php
 
 $employeeDateFiled = (string) ($old['date_filled'] ?? date('Y-m-d'));
+$employeeInfoAttribute = empty($isEmployeeVerified) ? 'disabled' : 'readonly';
 ?>
 <label>
     <span>Name</span>
@@ -13,6 +14,7 @@ $employeeDateFiled = (string) ($old['date_filled'] ?? date('Y-m-d'));
         value="<?= htmlspecialchars((string) ($old['company'] ?? $employee['company'] ?? '')) ?>"
         type="text"
         placeholder="Not yet set"
+        <?= $employeeInfoAttribute ?>
     >
 </label>
 <label>
@@ -21,7 +23,7 @@ $employeeDateFiled = (string) ($old['date_filled'] ?? date('Y-m-d'));
         name="payload[position]"
         value="<?= htmlspecialchars((string) ($old['position'] ?? $employee['position'] ?? '')) ?>"
         type="text"
-        readonly
+        <?= $employeeInfoAttribute ?>
     >
 </label>
 <label>
@@ -31,6 +33,7 @@ $employeeDateFiled = (string) ($old['date_filled'] ?? date('Y-m-d'));
         value="<?= htmlspecialchars((string) ($old['department'] ?? $employee['department'] ?? '')) ?>"
         type="text"
         placeholder="Not yet set"
+        <?= $employeeInfoAttribute ?>
     >
 </label>
 <label>
@@ -39,6 +42,6 @@ $employeeDateFiled = (string) ($old['date_filled'] ?? date('Y-m-d'));
         name="payload[date_filled]"
         value="<?= htmlspecialchars($employeeDateFiled) ?>"
         type="date"
-        readonly
+        <?= $employeeInfoAttribute ?>
     >
 </label>

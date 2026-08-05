@@ -23,9 +23,12 @@ final class FormController
         $forms = array_values((array) ($this->config['forms'] ?? []));
         $loadError = null;
         $success = Session::pullFlash('success');
+        $submittedForm = Session::pullFlash('submitted_form');
 
-        $this->view->render('forms/index', compact('forms', 'loadError', 'success') + [
+        $this->view->render('forms/index', compact('forms', 'loadError', 'success', 'submittedForm') + [
             'pageTitle' => 'Choose a form to submit',
+            'pageShellClass' => 'request-library-page',
+            'showInquiry' => true,
         ]);
     }
 
@@ -38,7 +41,6 @@ final class FormController
             return;
         }
 
-        Session::forget($this->formSessionKey($code));
         $this->renderAccess($form);
     }
 
@@ -74,6 +76,56 @@ final class FormController
         $this->renderAccess($form, $employeeId, $error, $fieldError);
     }
 
+    public function searchEmployees(string $code): void
+    {
+        if ($this->findForm($code) === null) {
+            $this->json(['message' => 'Form not found.'], 404);
+        }
+
+        $query = trim((string) ($_GET['q'] ?? ''));
+        if ($query === '') {
+            $this->json(['data' => []]);
+        }
+
+        try {
+            $result = $this->api->searchEmployees($query);
+            $this->json(['data' => array_values((array) ($result['data'] ?? []))]);
+        } catch (FormsApiException $exception) {
+            $this->json(['message' => $exception->getMessage()], $exception->status >= 400 ? $exception->status : 502);
+        }
+    }
+
+    public function inquiryRequests(string $code): void
+    {
+        $form = $this->findForm($code);
+        if ($form === null) {
+            $this->json(['message' => 'Form not found.'], 404);
+        }
+
+        $employeeId = trim((string) ($_GET['employee_id'] ?? ''));
+        if ($employeeId === '') {
+            $this->json(['message' => 'Please select a valid employee.'], 422);
+        }
+
+        try {
+            $session = $this->api->createSession($employeeId, 'history');
+            $result = $this->api->history((string) ($session['session_token'] ?? ''));
+            $formTitle = (string) ($form['title'] ?? '');
+            $requests = array_values(array_filter(
+                (array) ($result['data'] ?? []),
+                static fn ($request): bool => is_array($request)
+                    && strcasecmp(trim((string) ($request['form_type'] ?? '')), trim($formTitle)) === 0,
+            ));
+
+            $this->json([
+                'data' => $requests,
+                'employee' => (array) ($session['employee'] ?? []),
+            ]);
+        } catch (FormsApiException $exception) {
+            $this->json(['message' => $exception->getMessage()], $exception->status >= 400 ? $exception->status : 502);
+        }
+    }
+
     public function fill(string $code): void
     {
         $formSession = Session::get($this->formSessionKey($code));
@@ -102,6 +154,12 @@ final class FormController
                 $result = $this->api->submit((string) $formSession['session_token'], $payload);
                 Session::forget($this->formSessionKey($code));
                 Session::flash('success', (string) ($result['message'] ?? 'Form submitted successfully.'));
+                Session::flash('submitted_form', [
+                    'form' => (array) ($formSession['form'] ?? []),
+                    'employee' => (array) ($formSession['employee'] ?? []),
+                    'payload' => $payload,
+                    'submission' => (array) ($result['submission'] ?? []),
+                ]);
                 $this->redirectToPortal('/');
             } catch (FormsApiException $exception) {
                 $error = $exception->getMessage();
@@ -136,9 +194,16 @@ final class FormController
         ?string $error = null,
         ?string $fieldError = null,
     ): void {
-        $this->view->render('forms/access', compact('form', 'employeeId', 'error', 'fieldError') + [
-            'pageTitle' => (string) $form['title'],
-        ]);
+        Session::forget($this->formSessionKey((string) $form['code']));
+        $this->renderFill(
+            ['form' => $form, 'employee' => []],
+            [],
+            [],
+            $error,
+            false,
+            $employeeId,
+            $fieldError,
+        );
     }
 
     private function renderFill(
@@ -146,8 +211,17 @@ final class FormController
         array $old = [],
         array $errors = [],
         ?string $error = null,
+        ?bool $isEmployeeVerified = null,
+        string $employeeId = '',
+        ?string $fieldError = null,
     ): void {
         $code = (string) ($formSession['form']['code'] ?? '');
+        $employee = (array) ($formSession['employee'] ?? []);
+        $isEmployeeVerified ??= (string) ($formSession['session_token'] ?? '') !== '';
+        if ($employeeId === '') {
+            $employeeId = (string) ($employee['employee_id'] ?? '');
+        }
+        $formPostPath = '/forms/'.rawurlencode($code).($isEmployeeVerified ? '/fill' : '');
         $createViews = [
             'leave' => 'LeaveCreateForm',
             'overtime' => 'OvertimeCreateForm',
@@ -175,6 +249,11 @@ final class FormController
 
         $this->view->render($view, compact('formSession', 'old', 'errors', 'error') + [
             'pageTitle' => (string) ($formSession['form']['title'] ?? 'Employee Form'),
+            'pageShellClass' => 'form-entry-page',
+            'isEmployeeVerified' => $isEmployeeVerified,
+            'employeeId' => $employeeId,
+            'fieldError' => $fieldError,
+            'formPostPath' => $formPostPath,
         ]);
     }
 
@@ -216,6 +295,15 @@ final class FormController
     {
         $basePath = rtrim((string) ($this->config['base_path'] ?? ''), '/');
         header('Location: '.$basePath.'/'.ltrim($path, '/'), true, 303);
+        exit;
+    }
+
+    private function json(array $payload, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
     }
 }

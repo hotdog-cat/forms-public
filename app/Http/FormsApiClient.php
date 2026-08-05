@@ -22,11 +22,26 @@ final class FormsApiClient
         ]);
     }
 
+    public function searchEmployees(string $query): array
+    {
+        return $this->request(
+            'GET',
+            '/api/v1/public-forms/employees?'.http_build_query(['q' => $query]),
+        );
+    }
+
     public function submit(string $sessionToken, array $payload): array
     {
         return $this->request('POST', '/api/v1/public-forms/submissions', [
             'session_token' => $sessionToken,
             'payload' => $payload,
+        ]);
+    }
+
+    public function history(string $sessionToken): array
+    {
+        return $this->request('POST', '/api/v1/public-forms/history', [
+            'session_token' => $sessionToken,
         ]);
     }
 

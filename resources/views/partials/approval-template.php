@@ -228,12 +228,6 @@ $renderApprovalField = static function (array $approvalField): void {
     <div class="approval-grid standardized-approval-grid" aria-label="Approval workflow preview">
         <?php foreach ($approvalSections as $approvalSection): ?>
             <section class="panel template-panel approval-template-panel">
-                <div class="panel-header">
-                    <div>
-                        <span class="section-label"><?= htmlspecialchars((string) ($approvalSection['eyebrow'] ?? 'Approval Template')) ?></span>
-                        <h2><?= htmlspecialchars((string) $approvalSection['title']) ?></h2>
-                    </div>
-                </div>
                 <?php $hasDecisionField = array_filter($approvalSection['fields'], static fn (array $field): bool => $field['kind'] === 'decision') !== []; ?>
                 <?php if ($hasDecisionField): ?>
                     <div class="approval-fields-grid approval-fields-stacked">
