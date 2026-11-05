@@ -14,38 +14,73 @@ final class FormsApiClient
     ) {
     }
 
-    public function createSession(string $employeeId, string $formCode): array
-    {
-        return $this->request('POST', '/api/v1/public-forms/sessions', [
-            'employee_id' => $employeeId,
-            'form_code' => $formCode,
-        ]);
-    }
-
-    public function searchEmployees(string $query): array
+    public function companySettings(string $companyCode): array
     {
         return $this->request(
             'GET',
-            '/api/v1/public-forms/employees?'.http_build_query(['q' => $query]),
+            '/api/v1/public-forms/settings?'.http_build_query(['company_code' => $companyCode]),
+            null,
+            $companyCode,
         );
     }
 
-    public function submit(string $sessionToken, array $payload): array
+    public function companies(): array
     {
-        return $this->request('POST', '/api/v1/public-forms/submissions', [
+        return $this->request('GET', '/api/v1/public-forms/companies');
+    }
+
+    public function createSession(string $employeeId, string $formCode, ?string $companyCode = null): array
+    {
+        $payload = [
+            'employee_id' => $employeeId,
+            'form_code' => $formCode,
+        ];
+        if ($companyCode !== null && $companyCode !== '') {
+            $payload['company_code'] = $companyCode;
+        }
+
+        return $this->request('POST', '/api/v1/public-forms/sessions', $payload, $companyCode);
+    }
+
+    public function searchEmployees(string $query, ?string $companyCode = null): array
+    {
+        return $this->request(
+            'GET',
+            '/api/v1/public-forms/employees?'.http_build_query(array_filter([
+                'q' => $query,
+                'company_code' => $companyCode,
+            ], static fn ($value): bool => $value !== null && $value !== '')),
+            null,
+            $companyCode,
+        );
+    }
+
+    public function submit(string $sessionToken, array $payload, ?string $companyCode = null): array
+    {
+        $requestPayload = [
             'session_token' => $sessionToken,
             'payload' => $payload,
-        ]);
+        ];
+        if ($companyCode !== null && $companyCode !== '') {
+            $requestPayload['company_code'] = $companyCode;
+        }
+
+        return $this->request('POST', '/api/v1/public-forms/submissions', $requestPayload, $companyCode);
     }
 
-    public function history(string $sessionToken): array
+    public function history(string $sessionToken, ?string $companyCode = null): array
     {
-        return $this->request('POST', '/api/v1/public-forms/history', [
+        $payload = [
             'session_token' => $sessionToken,
-        ]);
+        ];
+        if ($companyCode !== null && $companyCode !== '') {
+            $payload['company_code'] = $companyCode;
+        }
+
+        return $this->request('POST', '/api/v1/public-forms/history', $payload, $companyCode);
     }
 
-    private function request(string $method, string $path, ?array $payload = null): array
+    private function request(string $method, string $path, ?array $payload = null, ?string $companyCode = null): array
     {
         if ($this->apiKey === '') {
             throw new FormsApiException('The HRIS API key is not configured.');
@@ -60,6 +95,9 @@ final class FormsApiClient
             'Accept: application/json',
             'X-Forms-Public-Key: '.$this->apiKey,
         ];
+        if ($companyCode !== null && $companyCode !== '') {
+            $headers[] = 'X-Forms-Public-Company: '.$companyCode;
+        }
 
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,

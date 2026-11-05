@@ -22,8 +22,9 @@ final class View
         }
 
         http_response_code($status);
+        $config = array_replace_recursive($this->config, (array) ($data['_config'] ?? []));
+        unset($data['_config']);
         extract($data, EXTR_SKIP);
-        $config = $this->config;
 
         ob_start();
         require $viewFile;

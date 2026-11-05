@@ -12,6 +12,9 @@ $lookupFormCode = rawurlencode((string) ($confirmationForm['code'] ?? ''));
     <div class="employee-lookup-row">
         <label class="employee-lookup-field">
             <span>Employee ID or Name</span>
+            <?php if (! $verified): ?>
+                <input type="hidden" name="employee_company_code" value="" data-employee-lookup-company>
+            <?php endif; ?>
             <input
                 name="employee_id"
                 value="<?= htmlspecialchars($lookupEmployeeId) ?>"

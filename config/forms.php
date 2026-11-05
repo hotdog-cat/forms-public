@@ -170,7 +170,7 @@ return [
     'vehicle-use' => $form(
         'vehicle-use',
         'Vehicle Use',
-        'Request use of a company vehicle and record key release and return details.',
+        'Request use of a company vehicle.',
         [
             $field('request_date', 'Date of Use', 'date', true),
             $field('time_from', 'Time From', 'time', true),
@@ -178,8 +178,6 @@ return [
             $field('vehicle', 'Vehicle Requested', 'text', true),
             $field('driver', 'Driver', 'text', true),
             $field('purpose', 'Purpose', 'textarea', true),
-            $field('key_released_at', 'Key Released At', 'datetime-local'),
-            $field('key_returned_at', 'Key Returned At', 'datetime-local'),
         ],
     ),
     'work-permit' => $form(

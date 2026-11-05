@@ -5,6 +5,8 @@ $thermalLeaveTypes = array_values(array_filter(array_map(
 )));
 $thermalLeaveType = $thermalLeaveTypes !== [] ? implode(', ', $thermalLeaveTypes) : '-';
 $thermalHeadApproval = $approvalValue((array) ($printSubmission['immediate_head_approval'] ?? []));
+$thermalDirectedToApproval = $approvalValue((array) ($printSubmission['directed_to_approval'] ?? []));
+$thermalHasDirectedToApproval = $hasPrintValue($thermalDirectedToApproval['name'] ?? '');
 $thermalEmployeeName = $formatPrintValue($printEmployee['name'] ?? $printPayload['name'] ?? null);
 $thermalEmployeePosition = $formatPrintValue($printEmployee['position'] ?? $printPayload['position'] ?? null);
 $thermalDays = $printPayload['number_of_days'] ?? null;
@@ -79,4 +81,23 @@ if (($thermalDays === null || $thermalDays === '') && !empty($printPayload['date
             </div>
         </div>
     </section>
+
+    <?php if ($thermalHasDirectedToApproval): ?>
+        <section class="leave-thermal-approval">
+            <h2>Directed To Approval</h2>
+            <div class="leave-thermal-approval-grid">
+                <div class="leave-thermal-decisions">
+                    <span>(<?= $thermalDirectedToApproval['decision'] === 'approved' ? '&#10003;' : '&nbsp;' ?>) <strong>Approved</strong></span>
+                    <span>(<?= in_array($thermalDirectedToApproval['decision'], ['disapproved', 'rejected'], true) ? '&#10003;' : '&nbsp;' ?>) <strong>Disapproved</strong></span>
+                </div>
+                <div class="leave-thermal-head-signature">
+                    <div>
+                        <strong><?= htmlspecialchars((string) $thermalDirectedToApproval['name']) ?>&nbsp;</strong>
+                        <span><?= htmlspecialchars((string) $thermalDirectedToApproval['position']) ?>&nbsp;</span>
+                    </div>
+                    <small>Signature Over<br>Printed Name</small>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
 </article>

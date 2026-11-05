@@ -200,6 +200,7 @@ document.querySelectorAll('[data-repeater]').forEach((repeater) => {
 document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEach((input) => {
     const results = document.querySelector(`#${CSS.escape(input.getAttribute('aria-controls') || '')}`)
     const lookupUrl = input.dataset.employeeLookupUrl
+    const companyInput = input.form?.querySelector('[data-employee-lookup-company]')
     let debounceTimer = null
     let request = null
     let activeIndex = -1
@@ -225,6 +226,7 @@ document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEac
     }
     const choose = (option) => {
         input.value = option.dataset.employeeId || ''
+        if (companyInput) companyInput.value = option.dataset.employeeCompanyCode || ''
         closeResults()
         const submit = input.form?.querySelector('[data-employee-lookup-submit]')
         if (submit) {
@@ -252,7 +254,7 @@ document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEac
         const header = document.createElement('div')
         header.className = 'employee-lookup-header'
         header.setAttribute('role', 'presentation')
-        ;['ID', 'Name', 'Position', 'Department'].forEach((label) => {
+        ;['ID', 'Name', 'Company', 'Position', 'Department'].forEach((label) => {
             const heading = document.createElement('span')
             heading.textContent = label
             header.appendChild(heading)
@@ -266,10 +268,15 @@ document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEac
             option.className = 'employee-lookup-option'
             option.setAttribute('role', 'option')
             option.dataset.employeeId = String(employee.employee_id || '')
+            option.dataset.employeeCompanyCode = String(employee._company_code || employee.company_code || employee.company_slug || '')
+            const company = typeof employee.company === 'object' && employee.company !== null
+                ? employee.company.name || employee.company.full_name || employee.company.code || employee.company.slug
+                : employee.company
 
             const values = [
                 employee.employee_id || '—',
                 employee.name || '—',
+                company || employee.company_name || employee.company_code || employee._company_code || 'Not set',
                 employee.position || 'Not set',
                 employee.department || 'Not set',
             ]
@@ -287,6 +294,7 @@ document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEac
     }
     const search = async (query) => {
         request?.abort()
+        if (companyInput) companyInput.value = ''
         request = new AbortController()
         showMessage('Searching employees…')
 
@@ -310,6 +318,7 @@ document.querySelectorAll('[data-employee-lookup-input]:not([readonly])').forEac
         const searchValue = input.value.trim()
         window.clearTimeout(debounceTimer)
         request?.abort()
+        if (companyInput) companyInput.value = ''
         closeResults()
         if (searchValue.length < 2) return
         debounceTimer = window.setTimeout(() => search(searchValue), 250)
@@ -482,33 +491,244 @@ document.querySelectorAll('[data-leave-form]').forEach((form) => {
     const fromInput = form.querySelector('[data-leave-from]')
     const toInput = form.querySelector('[data-leave-to]')
     const daysInput = form.querySelector('[data-leave-days]')
+    const leaveTypeInput = form.querySelector('[data-leave-type]')
+    const automationNote = form.querySelector('[data-leave-automation-note]')
+    const payStatusInputs = Array.from(form.querySelectorAll('[name="payload[pay_status]"]'))
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
-    const updateLeaveDays = () => {
+    const normalizePayStatus = (value) => {
+        const normalized = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+
+        if (['with_pay', 'withpay', 'paid', '1', 'true', 'yes'].includes(normalized)) return 'with_pay'
+        if (['without_pay', 'withoutpay', 'unpaid', '0', 'false', 'no'].includes(normalized)) return 'without_pay'
+
+        return ''
+    }
+    const positiveInteger = (value) => {
+        const parsed = Number.parseInt(value, 10)
+
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+    }
+    const parseDateValue = (value) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '')
+        if (!match) return null
+
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+
+        return Number.isNaN(date.getTime()) ? null : date
+    }
+    const formatDateValue = (date) => [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+    ].join('-')
+    const addDays = (date, days) => {
+        const next = new Date(date)
+        next.setDate(next.getDate() + days)
+
+        return next
+    }
+    const displayDayList = (days) => {
+        if (days.length === 0) return ''
+
+        return days.map((day) => day.charAt(0).toUpperCase() + day.slice(1)).join(', ')
+    }
+    const normalizeExcludedDays = (value) => {
+        const entries = Array.isArray(value)
+            ? value
+            : Object.entries(value || {})
+                .filter(([, enabled]) => enabled !== false && enabled !== 'false' && enabled !== 0 && enabled !== '0')
+                .map(([day]) => day)
+        const normalized = entries
+            .map((day) => String(day).toLowerCase().trim())
+            .filter((day) => dayNames.includes(day))
+
+        const unique = [...new Set(normalized)]
+
+        return unique.length >= dayNames.length ? [] : unique
+    }
+
+    const leaveTypeSettings = (() => {
+        try {
+            const settings = JSON.parse(leaveTypeInput?.dataset.leaveTypeSettings || '[]')
+
+            return Array.isArray(settings) ? settings : []
+        } catch (error) {
+            return []
+        }
+    })()
+    const selectedSetting = () => {
+        const selectedType = leaveTypeInput?.value || ''
+
+        return leaveTypeSettings.find((item) => String(item?.type || '') === selectedType) || null
+    }
+
+    const syncPayStatusDisplay = () => {
+        payStatusInputs.forEach((input) => {
+            input.closest('.pay-option')?.classList.toggle('selected', input.checked)
+        })
+    }
+
+    const applyLeaveTypeAutomation = () => {
+        const setting = selectedSetting()
+        const payStatus = normalizePayStatus(setting?.pay_status)
+
+        if (payStatus && payStatusInputs.length > 0) {
+            payStatusInputs.forEach((input) => {
+                input.checked = input.value === payStatus
+            })
+            syncPayStatusDisplay()
+        }
+
+        updateLeaveDays(true)
+    }
+
+    const setInputValue = (input, value) => {
+        if (!input || input.value === value) return
+
+        input.value = value
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        const trigger = input.closest('.custom-picker-field')?.querySelector('.custom-picker-trigger')
+        const triggerText = trigger?.querySelector('span')
+        if (triggerText && value) {
+            triggerText.textContent = new Intl.DateTimeFormat('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+            }).format(parseDateValue(value))
+            trigger?.classList.add('has-value')
+        } else if (triggerText) {
+            triggerText.textContent = input.dataset.pickerType === 'datetime-local' ? 'Select date and time' : 'Select date'
+            trigger?.classList.remove('has-value')
+        }
+    }
+
+    const clearLeaveSchedule = () => {
+        setInputValue(fromInput, '')
+        setInputValue(toInput, '')
+        if (daysInput) {
+            daysInput.value = ''
+            daysInput.removeAttribute('max')
+            daysInput.setCustomValidity('')
+        }
+        toInput?.setCustomValidity('')
+        if (automationNote) automationNote.textContent = ''
+    }
+
+    const countLeaveDays = (from, to, excludedDays) => {
+        let count = 0
+        const cursor = new Date(from)
+
+        while (cursor <= to) {
+            if (!excludedDays.includes(dayNames[cursor.getDay()])) count += 1
+            cursor.setDate(cursor.getDate() + 1)
+        }
+
+        return count
+    }
+
+    const autoFillEndDate = (from, days, excludedDays) => {
+        let countedDays = 0
+        const cursor = new Date(from)
+
+        while (countedDays < days) {
+            if (!excludedDays.includes(dayNames[cursor.getDay()])) countedDays += 1
+            if (countedDays >= days) break
+            cursor.setDate(cursor.getDate() + 1)
+        }
+
+        return cursor
+    }
+
+    const updateLeaveDays = (shouldAutoFill = false) => {
         const fromValue = fromInput?.value ?? ''
         const toValue = toInput?.value ?? ''
+        const setting = selectedSetting()
+        const autoFillDays = positiveInteger(setting?.auto_fill_days)
+        const maximumDays = positiveInteger(setting?.maximum_days)
+        const advanceFilingDays = positiveInteger(setting?.advance_filing_days)
+        const excludedDays = normalizeExcludedDays(
+            setting?.auto_fill_excluded_days
+                ?? setting?.exclude_days
+                ?? setting?.excluded_days
+                ?? setting?.skip_days
+                ?? [],
+        )
+        const today = parseDateValue(formatDateValue(new Date()))
 
         if (toInput) {
             toInput.min = fromValue
         }
+        if (fromInput && today && advanceFilingDays > 0) {
+            fromInput.min = formatDateValue(addDays(today, advanceFilingDays))
+        }
 
-        if (!daysInput || !fromValue || !toValue || toValue < fromValue) {
-            if (daysInput) daysInput.value = ''
+        if (automationNote) {
+            automationNote.textContent = ''
+        }
+
+        const fromDate = parseDateValue(fromValue)
+        let toDate = parseDateValue(toValue)
+
+        if (shouldAutoFill && fromDate && autoFillDays > 0) {
+            toDate = autoFillEndDate(fromDate, autoFillDays, excludedDays)
+            setInputValue(toInput, formatDateValue(toDate))
+        }
+
+        if (!daysInput || !fromDate || !toDate || toDate < fromDate) {
+            if (daysInput) {
+                daysInput.value = ''
+                daysInput.removeAttribute('max')
+                daysInput.setCustomValidity('')
+            }
+            toInput?.setCustomValidity('')
             return
         }
 
-        const [fromYear, fromMonth, fromDay] = fromValue.split('-').map(Number)
-        const [toYear, toMonth, toDay] = toValue.split('-').map(Number)
-        const from = Date.UTC(fromYear, fromMonth - 1, fromDay)
-        const to = Date.UTC(toYear, toMonth - 1, toDay)
+        const calculatedDays = excludedDays.length > 0
+            ? countLeaveDays(fromDate, toDate, excludedDays)
+            : Math.floor((toDate.getTime() - fromDate.getTime()) / 86400000) + 1
 
-        daysInput.value = String(Math.floor((to - from) / 86400000) + 1)
+        daysInput.value = String(calculatedDays)
+
+        if (maximumDays > 0) {
+            daysInput.max = String(maximumDays)
+            if (calculatedDays > maximumDays) {
+                daysInput.setCustomValidity(`Maximum allowed leave is ${maximumDays} day(s).`)
+                toInput?.setCustomValidity(`Maximum allowed leave is ${maximumDays} day(s).`)
+            } else {
+                daysInput.setCustomValidity('')
+                toInput?.setCustomValidity('')
+            }
+        } else {
+            daysInput.removeAttribute('max')
+            daysInput.setCustomValidity('')
+            toInput?.setCustomValidity('')
+        }
+
+        if (automationNote && (autoFillDays > 0 || excludedDays.length > 0)) {
+            const excludedText = displayDayList(excludedDays)
+            if (autoFillDays > 0) {
+                automationNote.textContent = `Auto fill: ${autoFillDays} day(s)${excludedText ? `, excluding ${excludedText}` : ''}.`
+            } else if (excludedText) {
+               // automationNote.textContent = `Skips ${excludedText} when counting leave days.`
+            }
+        }
     }
 
-    fromInput?.addEventListener('input', updateLeaveDays)
-    fromInput?.addEventListener('change', updateLeaveDays)
+    fromInput?.addEventListener('input', () => updateLeaveDays(true))
+    fromInput?.addEventListener('change', () => updateLeaveDays(true))
     toInput?.addEventListener('input', updateLeaveDays)
     toInput?.addEventListener('change', updateLeaveDays)
+    leaveTypeInput?.addEventListener('change', () => {
+        clearLeaveSchedule()
+        updateLeaveDays()
+    })
     updateLeaveDays()
+    if (leaveTypeInput?.dataset.hasPayStatus !== 'true') {
+        applyLeaveTypeAutomation()
+    }
 })
 
 document.querySelectorAll('[data-overtime-form]').forEach((form) => {

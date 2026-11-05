@@ -9,6 +9,12 @@ final class Session
     public static function start(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
+            $sessionPath = dirname(__DIR__, 2).'/storage/sessions';
+            if (!is_dir($sessionPath)) {
+                mkdir($sessionPath, 0775, true);
+            }
+
+            session_save_path($sessionPath);
             session_name('forms_public_session');
             session_start([
                 'cookie_httponly' => true,

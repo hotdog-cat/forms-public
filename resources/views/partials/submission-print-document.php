@@ -139,6 +139,8 @@ $approvalValue = static function (array $source): array {
     ];
 };
 
+$hasPrintValue = static fn (mixed $value): bool => trim((string) $value) !== '';
+
 $formatPrintDate = static function (mixed $value): string {
     if (!$value) {
         return '-';
@@ -179,6 +181,27 @@ $thermalWorkflow = array_values(array_filter(
     $workflowByForm[$printCode] ?? [],
     static fn (array $step): bool => ($step['title'] ?? '') !== 'Final HR Approval',
 ));
+$printDirectedToApproval = $approvalValue((array) ($printSubmission['directed_to_approval'] ?? []));
+
+if ($hasPrintValue($printDirectedToApproval['name'])) {
+    $directedToStep = [
+        'key' => 'directed_to_approval',
+        'title' => 'Directed To Approval',
+        'caption' => 'Signature Over Printed Name',
+    ];
+    $immediateHeadIndex = array_search(
+        'immediate_head_approval',
+        array_column($thermalWorkflow, 'key'),
+        true,
+    );
+
+    array_splice(
+        $thermalWorkflow,
+        $immediateHeadIndex === false ? count($thermalWorkflow) : $immediateHeadIndex + 1,
+        0,
+        [$directedToStep],
+    );
+}
 ?>
 <?php if ($printCode === 'leave'): ?>
     <?php require __DIR__.'/leave-half-print-document.php'; ?>

@@ -10,7 +10,7 @@ $employmentStatus = (string) ($old['employment_status'] ?? $employee['employment
 $dateHired = (string) ($old['date_hired'] ?? $employee['date_hired'] ?? '');
 $employmentStatusErrors = (array) ($errors['employment_status'] ?? []);
 $dateHiredErrors = (array) ($errors['date_hired'] ?? []);
-$cashLoanFieldAttribute = empty($isEmployeeVerified) ? 'disabled' : '';
+$cashLoanFieldAttribute = empty($isEmployeeVerified) ? 'disabled' : 'readonly';
 ?>
 <div class="create-form-page cash-loan-create-form">
     <form class="form-shell" method="post" action="<?= htmlspecialchars($basePath.$formPostPath) ?>" data-dynamic-form>
@@ -60,4 +60,4 @@ $cashLoanFieldAttribute = empty($isEmployeeVerified) ? 'disabled' : '';
         <div class="form-actions"><a class="button button-secondary" href="<?= htmlspecialchars($basePath) ?>/">Cancel</a><button class="button button-primary" type="submit" data-loading-text="Submitting..." <?= empty($isEmployeeVerified) ? 'disabled' : '' ?>>Submit</button></div>
     </form>
 </div>
-<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js" defer></script>
+<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js?v=<?= urlencode((string) (@filemtime(dirname(__DIR__, 3).'/public/assets/js/forms.js') ?: time())) ?>" defer></script>

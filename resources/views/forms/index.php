@@ -45,9 +45,9 @@ $inquiryScriptVersion = (string) (@filemtime(dirname(__DIR__, 3).'/public/assets
     >
         <header class="inquiry-dialog-header">
             <div>
-                <span class="eyebrow">Track a request</span>
-                <h2 id="inquiry-dialog-title" data-inquiry-dialog-title>Request Inquiry</h2>
-                <p data-inquiry-dialog-description>Find the employee whose requests you want to view.</p>
+                <span class="eyebrow">Track requests</span>
+                <h2 id="inquiry-dialog-title" data-inquiry-dialog-title>Form Inquiry</h2>
+                <p data-inquiry-dialog-description>Enter an employee ID or name to view forms in the current payroll cutoff.</p>
             </div>
             <button class="inquiry-close-button" type="button" data-close-inquiry aria-label="Close inquiry">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -56,19 +56,8 @@ $inquiryScriptVersion = (string) (@filemtime(dirname(__DIR__, 3).'/public/assets
 
         <div class="inquiry-dialog-content">
             <div class="inquiry-fields">
-                <select data-inquiry-form hidden aria-hidden="true" tabindex="-1">
-                    <option value="">Select a form</option>
-                    <?php foreach ($forms as $form): ?>
-                        <?php $inquiryCode = (string) ($form['code'] ?? ''); ?>
-                        <?php if ($inquiryCode === '' || in_array($inquiryCode, $hiddenFormCodes, true)) continue; ?>
-                        <option value="<?= htmlspecialchars($inquiryCode) ?>">
-                            <?= htmlspecialchars((string) ($form['title'] ?? 'Employee Form')) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-
                 <div class="inquiry-field inquiry-employee-field">
-                    <label for="inquiry-employee-search">Find employee</label>
+                    <label for="inquiry-employee-search">Employee ID or name</label>
                     <input
                         id="inquiry-employee-search"
                         type="search"
@@ -79,7 +68,6 @@ $inquiryScriptVersion = (string) (@filemtime(dirname(__DIR__, 3).'/public/assets
                         aria-autocomplete="list"
                         aria-controls="inquiry-employee-results"
                         aria-expanded="false"
-                        disabled
                     >
                     <div
                         id="inquiry-employee-results"
@@ -93,13 +81,13 @@ $inquiryScriptVersion = (string) (@filemtime(dirname(__DIR__, 3).'/public/assets
             </div>
 
             <div class="inquiry-feedback" data-inquiry-feedback role="status" aria-live="polite">
-                Select a form to begin your inquiry.
+                Enter at least two characters of an employee ID or name.
             </div>
 
             <section class="inquiry-request-results" data-inquiry-requests hidden>
                 <div class="inquiry-results-heading">
                     <div>
-                        <span>Request history</span>
+                        <span>Forms in current payroll cutoff</span>
                     </div>
                     <span class="inquiry-result-count" data-inquiry-result-count></span>
                 </div>
@@ -107,9 +95,9 @@ $inquiryScriptVersion = (string) (@filemtime(dirname(__DIR__, 3).'/public/assets
                     <table class="inquiry-table">
                         <thead>
                             <tr>
-                                <th scope="col">Request No.</th>
+                                <th scope="col">No. (Form No.)</th>
+                                <th scope="col">Form</th>
                                 <th scope="col">Date Filed</th>
-                                <th scope="col">Request Details</th>
                                 <th scope="col">Status</th>
                             </tr>
                         </thead>

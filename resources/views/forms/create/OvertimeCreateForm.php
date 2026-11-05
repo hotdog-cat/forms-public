@@ -34,4 +34,4 @@ $fields = (array) ($form['fields'] ?? []);
         </div>
     </form>
 </div>
-<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js" defer></script>
+<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js?v=<?= urlencode((string) (@filemtime(dirname(__DIR__, 3).'/public/assets/js/forms.js') ?: time())) ?>" defer></script>

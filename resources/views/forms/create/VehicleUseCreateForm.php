@@ -24,4 +24,4 @@ $fields = (array) ($form['fields'] ?? []);
         <div class="form-actions"><a class="button button-secondary" href="<?= htmlspecialchars($basePath) ?>/">Cancel</a><button class="button button-primary" type="submit" data-loading-text="Submitting..." <?= empty($isEmployeeVerified) ? 'disabled' : '' ?>>Submit</button></div>
     </form>
 </div>
-<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js" defer></script>
+<script src="<?= htmlspecialchars(rtrim((string) ($config['asset_path'] ?? $basePath), '/')) ?>/assets/js/forms.js?v=<?= urlencode((string) (@filemtime(dirname(__DIR__, 3).'/public/assets/js/forms.js') ?: time())) ?>" defer></script>

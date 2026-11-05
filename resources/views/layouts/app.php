@@ -38,7 +38,7 @@ $showInquiry = !empty($showInquiry);
             </a>
             <div class="site-header-actions">
             <?php if ($showInquiry): ?>
-                <button class="header-inquiry-button" type="button" data-open-inquiry aria-pressed="false">
+                <button class="header-inquiry-button" type="button" data-open-inquiry aria-haspopup="dialog" aria-controls="inquiry-dialog">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4V4Zm4 5h8M8 12h5"/></svg>
                     <span data-inquiry-button-label>Inquiry</span>
                 </button>
